@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import Section from '../ui/Section';
 import CompanyMark from '../jobs/CompanyMark';
 import ReportButton from '../report/ReportButton';
+import { resolveFileUrl } from '../../utils/fileUrl';
 
 const ROLE_LABEL = { jobseeker: 'Job seeker', employer: 'Employer' };
 const hostOf = (url) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; } };
@@ -31,7 +32,7 @@ const ProfileView = ({ profile, isOwnProfile = false, canReport = false, onMessa
     <>
       <header className="flex flex-col gap-6 border-b border-line-strong pb-8 sm:flex-row sm:items-center">
         {profile.avatar ? (
-          <img src={profile.avatar} alt="" className="size-20 shrink-0 rounded-full object-cover sm:size-24" />
+          <img src={resolveFileUrl(profile.avatar)} alt="" className="size-20 shrink-0 rounded-full object-cover sm:size-24" />
         ) : (
           <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-brand font-display text-[1.75rem] text-on-brand dark:bg-brand-soft dark:text-brand-ink sm:size-24 sm:text-[2rem]" aria-hidden="true">
             {(fullName[0] || '?').toUpperCase()}

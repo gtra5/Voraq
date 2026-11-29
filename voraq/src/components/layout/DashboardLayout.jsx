@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import ThemeToggle from '../ui/ThemeToggle';
 import Logo from '../ui/Logo';
 import NotificationBell from '../notifications/NotificationBell';
+import { resolveFileUrl } from '../../utils/fileUrl';
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const subscribeDesktop = (cb) => {
@@ -82,7 +83,7 @@ const SidebarContent = ({ onNavigate = () => {}, utilities = null }) => {
       <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4">
         <div className="flex items-center gap-3 px-2">
           {user?.avatar ? (
-            <img src={user.avatar} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+            <img src={resolveFileUrl(user.avatar)} alt="" className="size-10 shrink-0 rounded-full object-cover" />
           ) : (
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-ink" aria-hidden="true">
               {initial}

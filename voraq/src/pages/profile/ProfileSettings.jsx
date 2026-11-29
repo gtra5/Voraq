@@ -21,6 +21,7 @@ import { getProfessions } from '../../services/jobService';
 import { getMe } from '../../services/authService';
 import { useAuth } from '../../hooks/useAuth';
 import { useSkillsStore } from '../../stores/skillsStore';
+import { resolveFileUrl } from '../../utils/fileUrl';
 
 const PREFERRED_JOB_TYPES = ['Full-time', 'Part-time', 'Contract', 'Remote', 'Hybrid'];
 const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
@@ -156,7 +157,7 @@ const ProfileSettings = () => {
         <FormSection title="About you" description="Your name and photo appear on applications and in messages.">
           <div className="flex items-center gap-4">
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Your profile photo" className="size-16 shrink-0 rounded-full object-cover" />
+              <img src={resolveFileUrl(avatarUrl)} alt="Your profile photo" className="size-16 shrink-0 rounded-full object-cover" />
             ) : (
               <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand font-display text-xl text-on-brand dark:bg-brand-soft dark:text-brand-ink" aria-hidden="true">{(basic.firstName?.[0] || '?').toUpperCase()}</span>
             )}
@@ -245,7 +246,7 @@ const ProfileSettings = () => {
           <FormSection title="Company" description="Shown on every job you post and on your public profile.">
             <div className="flex items-center gap-4">
               {logoUrl ? (
-                <img src={logoUrl} alt="Company logo" className="size-16 shrink-0 rounded-xl border border-line bg-surface object-contain" />
+                <img src={resolveFileUrl(logoUrl)} alt="Company logo" className="size-16 shrink-0 rounded-xl border border-line bg-surface object-contain" />
               ) : (
                 <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-ink font-display text-xl text-paper" aria-hidden="true">{(emp.name?.[0] || '?').toUpperCase()}</span>
               )}

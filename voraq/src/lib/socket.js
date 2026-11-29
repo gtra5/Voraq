@@ -17,8 +17,9 @@ export const initializeSocket = (token) => {
 
   socket = io(SOCKET_URL, {
     auth: { token },
-    // websocket first, with a fallback for networks that block it
-    transports: ['websocket', 'polling'],
+    // No "transports" option on purpose. The default starts with plain HTTP and upgrades to websocket when
+    // the network allows it. Forcing websocket first does NOT fall back: behind a proxy that doesn't pass
+    // websockets (some hosts' edge servers), chat would never connect.
   });
 
   socket.on('connect', () => {
