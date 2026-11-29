@@ -5,16 +5,17 @@ import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import Notice from '../../components/ui/Notice';
 import Seo from '../../components/Seo';
-import { login } from '../../services/authService';
+import { login, getMe, logout } from '../../services/authService';
+import { useAuth } from '../../hooks/useAuth';
 
-// Dedicated entry for recruiter agencies. Same secure sign-in as everyone else
-// (password, then an emailed code); the `vendor` flag tells the code screen to
-// check the account really is a vendor and to land on the vendor portal.
+// Dedicated entry for recruiter agencies. Same sign-in as everyone else (email + password);
+// after signing in it checks the account really is a vendor and lands on the vendor portal.
 const VendorLogin = () => {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { setAuthUser } = useAuth();
   const flash = useLocation().state?.message;
 
   const handleSubmit = async (e) => {
@@ -23,7 +24,17 @@ const VendorLogin = () => {
     setLoading(true);
     try {
       const res = await login(form.email, form.password);
-      navigate('/auth/verify', { state: { email: res.data?.email || form.email, type: 'login', vendor: true } });
+      const fresh = await getMe().catch(() => null);
+      const signedIn = fresh || res.data?.user;
+      if (!signedIn?.isVendor) {
+        // Right password, but not an agency account: end the session we just started.
+        await logout().catch(() => {});
+        setError("That account isn't a vendor account. Use the regular sign in, or contact us for vendor access.");
+        setLoading(false);
+        return;
+      }
+      setAuthUser(signedIn);
+      navigate('/vendor');
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid email or password');
       setLoading(false);

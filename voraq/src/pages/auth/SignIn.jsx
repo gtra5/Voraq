@@ -4,8 +4,8 @@ import AuthCard from '../../components/auth/AuthCard';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import Notice from '../../components/ui/Notice';
-import { login } from '../../services/authService';
-import ROUTES from '../../constants/routes';
+import { login, getMe } from '../../services/authService';
+import { useAuth } from '../../hooks/useAuth';
 
 const SignIn = () => {
   const [loading, setLoading] = useState(false);
@@ -13,6 +13,7 @@ const SignIn = () => {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const navigate = useNavigate();
   const location = useLocation();
+  const { setAuthUser } = useAuth();
   const flash = location.state?.message;
 
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -23,11 +24,11 @@ const SignIn = () => {
     setLoading(true);
     try {
       const res = await login(formData.email, formData.password);
-      // Password was correct — a 6-digit code has been emailed. The session
-      // only starts once the code is verified on the next screen.
-      navigate(ROUTES.AUTH.VERIFY, {
-        state: { email: res.data?.email || formData.email, type: 'login' },
-      });
+      // The password was right, so the session has already started.
+      const fresh = await getMe().catch(() => null);
+      const signedIn = fresh || res.data?.user;
+      setAuthUser(signedIn);
+      navigate(signedIn?.role === 'employer' ? '/dashboard/employer' : '/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid email or password');
       setLoading(false);

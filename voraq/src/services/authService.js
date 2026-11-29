@@ -11,14 +11,10 @@ export const register = (email, otp) =>
     return data;
   });
 
-// POST /api/auth/login — step 1: checks password and emails an OTP.
-// Returns { data: { requiresOtp: true, email } } — no session is created yet.
+// POST /api/auth/login — checks the password and starts the session straight away (no emailed code).
+// Returns { data: { accessToken, user } }
 export const login = (email, password) =>
-  api.post('/auth/login', { email, password }).then(({ data }) => data);
-
-// POST /api/auth/verify-login — step 2: verifies the emailed OTP, returns accessToken + user
-export const verifyLogin = (email, otp) =>
-  api.post('/auth/verify-login', { email, otp }).then(({ data }) => {
+  api.post('/auth/login', { email, password }).then(({ data }) => {
     if (data.data?.accessToken) setAccessToken(data.data.accessToken);
     return data;
   });

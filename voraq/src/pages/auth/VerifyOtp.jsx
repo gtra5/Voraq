@@ -6,7 +6,7 @@ import AuthCard from '../../components/auth/AuthCard';
 import OtpInput from '../../components/auth/OtpInput';
 import Input from '../../components/ui/Input';
 import Notice from '../../components/ui/Notice';
-import { register, verifyLogin, getMe, resendOtp, resetPassword } from '../../services/authService';
+import { register, resendOtp, resetPassword } from '../../services/authService';
 import { useAuth } from '../../hooks/useAuth';
 import useOtpTimer from '../../hooks/useOtpTimer';
 import { validatePassword, PASSWORD_HINT } from '../../utils/password';
@@ -22,11 +22,11 @@ const VerifyOtp = () => {
   const { timeLeft, canResend, start } = useOtpTimer(COOLDOWN);
   const navigate = useNavigate();
   const location = useLocation();
-  const { setAuthUser, logout } = useAuth();
-  const { email, type = 'registration', vendor = false } = location.state || {};
+  const { setAuthUser } = useAuth();
+  const { email, type = 'registration' } = location.state || {};
 
   useEffect(() => {
-    if (!email) { navigate(type === 'login' ? '/auth/signin' : '/auth/signup'); return; }
+    if (!email) { navigate('/auth/signup'); return; }
     start();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -41,19 +41,6 @@ const VerifyOtp = () => {
         const res = await register(email, code);
         setAuthUser(res.data.user);
         navigate(res.data.user?.role === 'employer' ? '/dashboard/employer' : '/dashboard');
-      } else if (type === 'login') {
-        const res = await verifyLogin(email, code);
-        const user = res.data?.user;
-        const fresh = await getMe().catch(() => null);
-        const signedIn = fresh || user;
-        if (vendor && !signedIn?.isVendor) {
-          // Right password, but not an agency account: end the session we just started.
-          await logout();
-          navigate('/vendor/login', { replace: true, state: { message: "That account isn't a vendor account. Use the regular sign in, or contact us for vendor access." } });
-          return;
-        }
-        setAuthUser(signedIn);
-        navigate(vendor ? '/vendor' : user?.role === 'employer' ? '/dashboard/employer' : '/dashboard');
       } else if (type === 'password_reset') {
         const passwordCheck = validatePassword(newPassword);
         if (!passwordCheck.isValid) {

@@ -42,7 +42,7 @@ const AddClientModal = ({ onClose, onCreated }) => {
         </div>
         <Input label="Contact email" type="email" value={form.email} onChange={set('email')} required />
         <Input label="Temporary password" type="password" autoComplete="new-password" value={form.password} onChange={set('password')}
-          helperText="At least 8 characters. Share it with the client; they sign in with an emailed code." required />
+          helperText="At least 8 characters. Share it with the client; they sign in with their email and this password." required />
         {error && <Notice>{error}</Notice>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

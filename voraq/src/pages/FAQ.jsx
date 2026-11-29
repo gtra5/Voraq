@@ -57,8 +57,8 @@ const GROUPS = [
     title: 'Account and security',
     items: [
       {
-        q: 'Why do I get a code when I sign in?',
-        a: <>After you enter your password, we email a 6-digit code to your address. It makes sure only you can get into your account, even if someone else knows your password. Codes expire after 10 minutes and are limited to a few attempts.</>,
+        q: 'When do I get an emailed code?',
+        a: <>We email a 6-digit code when you create an account (to confirm your email address) and when you reset a password. Signing in only needs your email and password. Codes expire after 10 minutes and are limited to a few attempts.</>,
       },
       {
         q: "I didn't get my code. What now?",
