@@ -1,53 +1,67 @@
+import { Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 
-// Auth
+// The landing page is what most visitors see first, so it ships with the main file.
 import Landing from '../pages/Landing';
-import SignIn from '../pages/auth/SignIn';
-import SignUp from '../pages/auth/SignUp';
-import VerifyOtp from '../pages/auth/VerifyOtp';
-import ForgotPassword from '../pages/auth/ForgotPassword';
+
+// Every other page is downloaded only when someone opens it. Before, all of them (plus the phone-number
+// and flag libraries, about a third of the app) were bundled into one 1.1 MB file that every visitor had to
+// download and process before seeing anything.
+import { lazyPage, prefetchPages } from './lazyPage';
+
+// Auth
+const importSignIn = () => import('../pages/auth/SignIn');
+const importSignUp = () => import('../pages/auth/SignUp');
+const SignIn = lazyPage(importSignIn);
+const SignUp = lazyPage(importSignUp);
+const VerifyOtp = lazyPage(() => import('../pages/auth/VerifyOtp'));
+const ForgotPassword = lazyPage(() => import('../pages/auth/ForgotPassword'));
 
 // Jobs
-import BrowseJobs from '../pages/jobs/BrowseJobs';
-import JobDetail from '../pages/jobs/JobDetail';
-import PostJob from '../pages/jobs/PostJob';
-import ManageJobs from '../pages/jobs/ManageJobs';
-import JobApplicants from '../pages/jobs/JobApplicants';
-import EditJob from '../pages/jobs/EditJob';
+const importBrowseJobs = () => import('../pages/jobs/BrowseJobs');
+const BrowseJobs = lazyPage(importBrowseJobs);
+const JobDetail = lazyPage(() => import('../pages/jobs/JobDetail'));
+const PostJob = lazyPage(() => import('../pages/jobs/PostJob'));
+const ManageJobs = lazyPage(() => import('../pages/jobs/ManageJobs'));
+const JobApplicants = lazyPage(() => import('../pages/jobs/JobApplicants'));
+const EditJob = lazyPage(() => import('../pages/jobs/EditJob'));
 
 // Dashboard
-import JobseekerDashboard from '../pages/dashboard/JobseekerDashboard';
-import EmployerDashboard from '../pages/dashboard/EmployerDashboard';
-import MyApplications from '../pages/dashboard/MyApplications';
+const JobseekerDashboard = lazyPage(() => import('../pages/dashboard/JobseekerDashboard'));
+const EmployerDashboard = lazyPage(() => import('../pages/dashboard/EmployerDashboard'));
+const importMyApplications = () => import('../pages/dashboard/MyApplications');
+const MyApplications = lazyPage(importMyApplications);
 
 // Profile
-import ProfileSettings from '../pages/profile/ProfileSettings';
-import PublicProfile from '../pages/profile/PublicProfile';
-import CandidateProfile from '../pages/profile/CandidateProfile';
+const ProfileSettings = lazyPage(() => import('../pages/profile/ProfileSettings'));
+const PublicProfile = lazyPage(() => import('../pages/profile/PublicProfile'));
+const CandidateProfile = lazyPage(() => import('../pages/profile/CandidateProfile'));
 
 // Billing + vendor
-import EmployerPricing from '../pages/billing/EmployerPricing';
-import BillingCallback from '../pages/billing/BillingCallback';
-import VendorLogin from '../pages/vendor/VendorLogin';
-import VendorDashboard from '../pages/vendor/VendorDashboard';
-import VendorRoute from './VendorRoute';
+const EmployerPricing = lazyPage(() => import('../pages/billing/EmployerPricing'));
+const BillingCallback = lazyPage(() => import('../pages/billing/BillingCallback'));
+const VendorLogin = lazyPage(() => import('../pages/vendor/VendorLogin'));
+const VendorDashboard = lazyPage(() => import('../pages/vendor/VendorDashboard'));
 
 // Chat
-import ChatPage from '../pages/chat/ChatPage';
+const ChatPage = lazyPage(() => import('../pages/chat/ChatPage'));
 
-// Error
-import NotFound from '../pages/NotFound';
+// Info pages + error
+const NotFound = lazyPage(() => import('../pages/NotFound'));
+const About = lazyPage(() => import('../pages/About'));
+const Privacy = lazyPage(() => import('../pages/privacy'));
+const FAQ = lazyPage(() => import('../pages/FAQ'));
+const Contact = lazyPage(() => import('../pages/contact'));
 
-// Layout + guards
+// Layout + guards (small, needed immediately)
+import VendorRoute from './VendorRoute';
 import ProtectedRoute from './ProtectedRoute';
 import GuestRoute from './GuestRoute';
 import RoleRoute from './RoleRoute';
 import PageTransition from '../components/motion/PageTransition';
-import About from '../pages/About';
-import Privacy from '../pages/privacy';
-import FAQ from '../pages/FAQ';
-import Contact from '../pages/contact';
+import RouteFallback from '../components/ui/RouteFallback';
+import { useAuth } from '../hooks/useAuth';
 
 // Wrap an authenticated page inside the dashboard shell (left sidebar + main).
 const AppShell = ({ role, children }) => (
@@ -56,8 +70,16 @@ const AppShell = ({ role, children }) => (
 
 const AppRoutes = () => {
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
+
+  // Once the browser is idle, download the pages this visitor will most likely open next.
+  useEffect(() => {
+    if (isAuthenticated) prefetchPages(importBrowseJobs, importMyApplications);
+    else prefetchPages(importSignIn, importSignUp);
+  }, [isAuthenticated]);
 
   return (
+    <Suspense fallback={<RouteFallback />}>
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         {/* Public: landing (blocked while authenticated) */}
@@ -137,6 +159,7 @@ const AppRoutes = () => {
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
       </Routes>
     </AnimatePresence>
+    </Suspense>
   );
 };
 

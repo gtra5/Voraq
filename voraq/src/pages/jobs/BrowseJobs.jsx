@@ -132,6 +132,8 @@ const BrowseJobs = () => {
    * job grid with the initial skeleton UI.
    */
   const hasLoadedJobsRef = useRef(false);
+  // Counts job requests so a slow, older request can never overwrite the results of a newer search.
+  const requestIdRef = useRef(0);
 
   const savedProfessions = user?.professions || [];
 
@@ -228,6 +230,8 @@ const BrowseJobs = () => {
       prof,
       { append = false } = {}
     ) => {
+      const requestId = ++requestIdRef.current;
+
       if (append) {
         setLoadingMore(true);
       } else {
@@ -254,80 +258,102 @@ const BrowseJobs = () => {
           prof
         );
 
-        const [internal, external] = await Promise.all([
-          getJobs(params),
-          getExternalJobs(params).catch(() => null),
-        ]);
-
-        const seen = new Set();
-
-        const pageJobs = [
-          ...(internal.jobs || []),
-          ...(external?.jobs || []),
-        ].filter((job) => {
-          const key =
-            job._id ||
-            `${job.source}:${job.id}`;
-
-          if (seen.has(key)) {
-            return false;
-          }
-
-          seen.add(key);
-
-          return true;
-        });
-
-        const totalPages = Math.max(
-          internal.pagination?.totalPages || 0,
-          external?.pagination?.totalPages || 0
-        );
-
-        const internalTotal =
-          internal.pagination?.total ?? null;
-
-        setTotalCount(
-          internalTotal !== null
-            ? (internal.pagination.total || 0) +
-                (external?.pagination?.total || 0)
-            : null
-        );
-
-        setJobs((prev) => {
-          const acc = new Set(
-            prev.map(
-              (j) =>
-                j._id ||
-                `${j.source}:${j.id}`
-            )
-          );
-
-          return [
-            ...(append ? prev : []),
-            ...pageJobs.filter((job) => {
-              const key =
-                job._id ||
-                `${job.source}:${job.id}`;
-
-              if (acc.has(key)) {
-                return false;
-              }
-
-              acc.add(key);
-
-              return true;
-            }),
-          ];
-        });
-
-        setHasMore(p < totalPages);
+        const internalRequest = getJobs(params);
+        const externalRequest = getExternalJobs(params).catch(() => null);
 
         /*
-         * Once a successful request has completed, we know that the page
-         * has been loaded at least once.
+         * Puts the results on screen. It runs twice: first with only the
+         * platform's own jobs, then again once the outside job sources answer.
          */
+        const showJobs = (internal, external) => {
+          const seen = new Set();
+
+          const pageJobs = [
+            ...(internal.jobs || []),
+            ...(external?.jobs || []),
+          ].filter((job) => {
+            const key =
+              job._id ||
+              `${job.source}:${job.id}`;
+
+            if (seen.has(key)) {
+              return false;
+            }
+
+            seen.add(key);
+
+            return true;
+          });
+
+          const totalPages = Math.max(
+            internal.pagination?.totalPages || 0,
+            external?.pagination?.totalPages || 0
+          );
+
+          const internalTotal =
+            internal.pagination?.total ?? null;
+
+          setTotalCount(
+            internalTotal !== null
+              ? (internal.pagination.total || 0) +
+                  (external?.pagination?.total || 0)
+              : null
+          );
+
+          setJobs((prev) => {
+            const acc = new Set(
+              prev.map(
+                (j) =>
+                  j._id ||
+                  `${j.source}:${j.id}`
+              )
+            );
+
+            return [
+              ...(append ? prev : []),
+              ...pageJobs.filter((job) => {
+                const key =
+                  job._id ||
+                  `${job.source}:${job.id}`;
+
+                if (acc.has(key)) {
+                  return false;
+                }
+
+                acc.add(key);
+
+                return true;
+              }),
+            ];
+          });
+
+          setHasMore(p < totalPages);
+        };
+
+        /*
+         * The platform's own jobs arrive in a fraction of a second. The outside
+         * sources can take several seconds (each has an 8 second limit, and
+         * nothing is stored yet right after a restart). Waiting for both made
+         * the whole page wait for the slowest source, so show our own jobs
+         * immediately and add the outside ones when they arrive.
+         */
+        const internal = await internalRequest;
+        if (requestId !== requestIdRef.current) return; // a newer search replaced this one
+
+        showJobs(internal, null);
         hasLoadedJobsRef.current = true;
+        setLoading(false);
+        setLoadingMore(false);
+
+        const external = await externalRequest;
+        if (requestId !== requestIdRef.current) return;
+
+        if (external?.jobs?.length) {
+          showJobs(internal, external);
+        }
       } catch (err) {
+        if (requestId !== requestIdRef.current) return;
+
         setError(
           err.response?.data?.message ||
             'Failed to load jobs.'
@@ -337,8 +363,10 @@ const BrowseJobs = () => {
           setJobs([]);
         }
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (requestId === requestIdRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
     []
@@ -451,14 +479,18 @@ const BrowseJobs = () => {
    * Refresh similar jobs when filters/location/profession changes.
    */
   useEffect(() => {
-    Promise.resolve().then(() =>
+    // Give the main job list the server first: this extra section makes its own
+    // request to every outside job source, and the two competed on a small server.
+    const timer = setTimeout(() => {
       fetchSimilarProfessionJobs(
         keywords,
         location,
         filters,
         activeProfessions
-      )
-    );
+      );
+    }, 1500);
+
+    return () => clearTimeout(timer);
   }, [
     location,
     filters,

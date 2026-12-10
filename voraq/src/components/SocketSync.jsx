@@ -10,17 +10,16 @@ import { getNotifications } from '../services/notificationService';
 // and fan socket events out to the notification + chat stores.
 const SocketSync = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const authLoading = useAuthStore((s) => s.loading);
+  const tokenReady = useAuthStore((s) => s.tokenReady);
 
   useEffect(() => {
-    // Wait for restoreSession to finish so the in-memory access token is set
-    // before the socket tries to authenticate with it.
-    if (authLoading) return undefined;
-
     if (!isAuthenticated) {
       disconnectSocket();
       return undefined;
     }
+
+    // Wait until the in-memory access token exists before the socket tries to authenticate with it.
+    if (!tokenReady) return undefined;
 
     const socket = initializeSocket(getAccessToken());
     if (!socket) return undefined;
@@ -50,7 +49,7 @@ const SocketSync = () => {
       socket.off(socketEvents.NEW_MESSAGE, onNewMessage);
       disconnectSocket();
     };
-  }, [isAuthenticated, authLoading]);
+  }, [isAuthenticated, tokenReady]);
 
   return null;
 };

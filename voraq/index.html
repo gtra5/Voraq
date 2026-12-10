@@ -8,12 +8,9 @@
     <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Krona+One&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Start the connection to the API (DNS + HTTPS handshake) while the page's code is still downloading. -->
+    <link rel="preconnect" href="%VITE_API_URL%" />
+    <link rel="dns-prefetch" href="%VITE_API_URL%" />
     <meta
       name="description"
       content="Voraq — find jobs and hire top talent. Browse job listings, connect with freelancers, and grow your career."
@@ -28,9 +25,17 @@
         if (t === 'dark') document.documentElement.classList.add('dark');
       } catch (e) {}
     </script>
+    <!-- Shown instantly, before any JavaScript has downloaded. React replaces it once the app starts. -->
+    <style>
+      #boot { min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #f6f5f2; color: #1a1a1a; }
+      html.dark #boot { background: #111214; color: #f4f1ea; }
+      #boot span { font: 400 1.5rem/1 'Krona One', system-ui, sans-serif; letter-spacing: -0.02em; animation: boot-pulse 1.4s ease-in-out infinite; }
+      @keyframes boot-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #boot span { animation: none; opacity: .7; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot" role="status" aria-label="Loading"><span>voraq</span></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

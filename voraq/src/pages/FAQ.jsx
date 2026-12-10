@@ -61,6 +61,10 @@ const GROUPS = [
         a: <>We email a 6-digit code when you create an account (to confirm your email address) and when you reset a password. Signing in only needs your email and password. Codes expire after 10 minutes and are limited to a few attempts.</>,
       },
       {
+        q: 'Why did I get an email when I signed in?',
+        a: <>To help keep your account safe, we email you each time it is signed in to, showing the time, the device and the IP address. If it was you, you can ignore it. If it was not you, use the button in that email to reset your password. That signs out every device, so whoever it was can no longer get in.</>,
+      },
+      {
         q: "I didn't get my code. What now?",
         a: <>Check your spam folder first. On the verification screen you can request a new code once the countdown finishes. If you keep having trouble, <Link to="/contact" className="link">contact us</Link>.</>,
       },

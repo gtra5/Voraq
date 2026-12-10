@@ -1,4 +1,4 @@
-import api, { setAccessToken, clearAccessToken } from './api';
+import api, { setAccessToken, clearAccessToken, refreshAccessToken } from './api';
 
 // POST /api/auth/pre-register — validates + sends OTP, does NOT create user
 export const preRegister = (payload) =>
@@ -23,12 +23,9 @@ export const login = (email, password) =>
 export const logout = () =>
   api.post('/auth/logout').finally(() => clearAccessToken());
 
-// POST /api/auth/refresh-token — relies on httpOnly cookie, no body needed
-export const refreshToken = () =>
-  api.post('/auth/refresh-token').then(({ data }) => {
-    if (data.data?.accessToken) setAccessToken(data.data.accessToken);
-    return data.data.accessToken;
-  });
+// POST /api/auth/refresh-token — relies on httpOnly cookie, no body needed.
+// Shares one request with everything else that needs a fresh token (see api.js).
+export const refreshToken = () => refreshAccessToken();
 
 // GET /api/auth/me
 export const getMe = () =>

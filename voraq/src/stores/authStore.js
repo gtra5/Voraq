@@ -10,6 +10,7 @@ export const useAuthStore = create(
       user: null,
       isAuthenticated: false,
       loading: true,
+      tokenReady: false, // true once an access token exists in memory (kept up to date by services/api.js)
 
       setAuthUser: (userData) => {
         set({ user: userData, isAuthenticated: true });
@@ -31,12 +32,24 @@ export const useAuthStore = create(
       },
 
       restoreSession: async () => {
+        // Never signed in on this browser: there is nothing to restore, so make NO network calls.
+        // (Before, every first visit sent two requests that were bound to fail, and the sign-in page waited for them.)
+        if (!get().isAuthenticated) {
+          set({ loading: false });
+          return;
+        }
+
+        // Signed in before: show the app straight away from the saved profile, and re-check the session in the background.
+        set({ loading: false });
         try {
           await apiRefreshToken();
           const me = await getMe();
-          set({ user: me, isAuthenticated: true, loading: false });
-        } catch {
-          set({ user: null, isAuthenticated: false, loading: false });
+          set({ user: me, isAuthenticated: true });
+        } catch (err) {
+          const status = err?.response?.status;
+          // Only an answer of "not allowed" proves the login has ended. Being offline or the server
+          // waking up does not, so keep the saved session and let the next request try again.
+          if (status === 401 || status === 403) get().clearAuth();
         }
       },
     }),
